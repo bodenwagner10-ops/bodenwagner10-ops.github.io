@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <!-- From-scratch page: written from a blank file, no Bootstrap -->
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Surfing The Wedge | Newport Beach</title>
+    <link rel="icon" href="data:,">
+    <link rel="stylesheet" href="../css/scratch.css">
+</head>
+<body id="top">
+
+    <!-- DIV 1: header banner -->
+    <div class="banner">
+        <h1>Surfing The Wedge</h1>
+        <p class="tagline">Newport Beach's strangest, heaviest wave</p>
+        <!-- Navigation: on-page anchors plus links back to the professional page and the web app -->
+        <div class="topnav">
+            <a href="#about">About</a>
+            <a href="#how">How it works</a>
+            <a href="#watch">Watch</a>
+            <a href="#data">Shark data</a>
+            <a href="../index.html">Home</a>
+            <a href="game.html" class="gamelink">Play Wedge Rider</a>
+        </div>
+    </div>
+
+    <!-- DIV 2: main content column -->
+    <div class="content">
+
+        <!-- DIV 3: intro card with the image -->
+        <div class="card" id="about">
+            <h2>What is The Wedge?</h2>
+            <img class="feature" src="../images/wedge-illustration.png"
+                 alt="Illustration of a bodysurfer dropping down a steep peaking wave next to a rock jetty at sunset">
+            <p>
+                The Wedge breaks at the very end of the Balboa Peninsula in Newport Beach, California, right where
+                the sand meets the west jetty of Newport Harbor. The jetty was built in the 1930s, and it accidentally
+                created one of the most famous waves in the world. On a big south swell the faces can reach
+                <span class="highlight">20 to 30 feet</span>, and the wave dumps straight onto a steep, shallow beach.
+            </p>
+            <p>
+                It is a bodysurfing and bodyboarding spot first. When the lifeguards fly the <span class="highlight">blackball flag</span>,
+                hard surfboards are not allowed, so most days it is just fins, a handplane and a lot of nerve.
+            </p>
+        </div>
+
+        <!-- DIV 4: the ordered list with an unordered list inside it -->
+        <div class="card" id="how">
+            <h2>How the wave is made</h2>
+            <ol class="steps">
+                <li>A south swell rolls in from storms in the Southern Hemisphere.
+                    <ul>
+                        <li>Best season: late spring through early fall</li>
+                        <li>Best direction: south to south-southwest</li>
+                    </ul>
+                </li>
+                <li>Part of the swell hits the jetty and bounces back sideways.
+                    <ul>
+                        <li>This is called the reflected or "side" wave</li>
+                    </ul>
+                </li>
+                <li>The side wave runs into the next incoming wave.
+                    <ul>
+                        <li>The two waves stack on top of each other</li>
+                        <li>The peak jumps up and gets much taller and steeper</li>
+                    </ul>
+                </li>
+                <li>The wave detonates on the shorebreak.
+                    <ul>
+                        <li>Barrels, closeouts and a lot of wipeouts</li>
+                        <li>Crowds line the sand to watch</li>
+                    </ul>
+                </li>
+            </ol>
+
+            <h3>Before you paddle out</h3>
+            <ul class="tips">
+                <li>Watch for at least 30 minutes first.</li>
+                <li>Talk to the lifeguards about the conditions.</li>
+                <li>If you are not an expert swimmer, enjoy it from the beach.</li>
+            </ul>
+        </div>
+
+        <!-- DIV 5: YouTube video -->
+        <div class="card" id="watch">
+            <h2>Watch it break</h2>
+            <p>Brad Jacobson's walkthrough covers where the wave is, how it works, the blackball rules and how people get hurt.</p>
+            <div class="videobox">
+                <iframe src="https://www.youtube.com/embed/Bi_KHwDjPY4"
+                        title="The Truth About Surfing the Wedge"
+                        allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+                        referrerpolicy="strict-origin-when-cross-origin"
+                        allowfullscreen></iframe>
+            </div>
+            <p class="small">Video: "The Truth About Surfing the Wedge" by Brad Jacobson on YouTube.</p>
+        </div>
+
+        <!-- DIV 6: live Tableau graph -->
+        <div class="card" id="data">
+            <h2>Should surfers worry about sharks?</h2>
+            <p>
+                This live Tableau dashboard shows 30 years of U.S. shark attacks. Surfing and watersports top the activity
+                chart, and California is one of the busiest states on the map. Hover over the states and bars to explore it.
+            </p>
+            <div class="tableaubox">
+                <tableau-viz id="sharkViz"
+                             src="https://public.tableau.com/views/U_S_SharkAttacks_16265493608090/Sharks"
+                             width="100%" height="820" hide-tabs toolbar="bottom">
+                </tableau-viz>
+            </div>
+            <p class="small">
+                Data visualization from
+                <a href="https://public.tableau.com/views/U_S_SharkAttacks_16265493608090/Sharks" target="_blank" rel="noopener">Tableau Public</a>.
+            </p>
+        </div>
+
+        <!-- DIV 7: link to the web app -->
+        <div class="card gamecard">
+            <h2>Think you can ride it?</h2>
+            <p>I built a small surf game with AI help. Dodge the closeouts, grab some barrels and see how long you last.</p>
+            <a class="button" href="game.html">Play Wedge Rider &rarr;</a>
+        </div>
+
+        <p class="backtop"><a href="#top">&uarr; Back to top</a></p>
+    </div>
+
+    <!-- DIV 8: footer -->
+    <div class="footer">
+        <p><a href="../index.html">Back to my professional page</a> &middot; <a href="game.html">Wedge Rider game</a></p>
+    </div>
+
+    <!-- Tableau Embedding API (loads the live, interactive viz) -->
+    <script type="module" src="https://public.tableau.com/javascripts/api/tableau.embedding.3.latest.min.js"></script>
+</body>
+</html>

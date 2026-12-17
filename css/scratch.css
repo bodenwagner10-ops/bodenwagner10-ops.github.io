@@ -1,0 +1,186 @@
+/* scratch.css - custom stylesheet for the from-scratch Wedge page (written by hand, no Bootstrap) */
+
+/* Page background and base font */
+body {
+    margin: 0;
+    background-color: #eaf4f6;          /* custom background color */
+    color: #1f2d33;                      /* font color */
+    font-family: Georgia, "Times New Roman", serif;   /* font family */
+    line-height: 1.6;
+}
+
+/* Headings use a different font family and color */
+h1, h2, h3 {
+    font-family: "Trebuchet MS", Arial, sans-serif;
+    color: #0b4f63;
+}
+
+/* Header banner (div) with a background image */
+.banner {
+    background-image: linear-gradient(rgba(6, 40, 52, 0.55), rgba(6, 40, 52, 0.75)), url("../images/wedge-illustration.png");
+    background-size: cover;
+    background-position: center 30%;
+    text-align: center;
+    padding: 70px 20px 30px;
+}
+
+.banner h1 {
+    color: #ffffff;
+    font-size: 3em;
+    margin: 0;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+}
+
+.tagline {
+    color: #ffd8a8;
+    font-style: italic;
+    font-size: 1.25em;
+    margin: 6px 0 26px;
+}
+
+/* Navigation bar inside the banner */
+.topnav a {
+    display: inline-block;
+    color: #ffffff;
+    font-family: "Trebuchet MS", Arial, sans-serif;
+    text-decoration: none;
+    padding: 8px 14px;
+    margin: 4px;
+    border: 1px solid rgba(255, 255, 255, 0.6);
+    border-radius: 20px;
+}
+
+.topnav a:hover {
+    background-color: #ffffff;
+    color: #0b4f63;
+}
+
+.topnav .gamelink {
+    background-color: #f28c38;
+    border-color: #f28c38;
+}
+
+/* Main content column (div) */
+.content {
+    max-width: 900px;
+    margin: 0 auto;
+    padding: 30px 20px;
+}
+
+/* Each section is a white card (div) */
+.card {
+    background-color: #ffffff;
+    border-left: 6px solid #1a8a9e;
+    border-radius: 8px;
+    padding: 20px 30px;
+    margin-bottom: 30px;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+}
+
+.feature {
+    width: 100%;
+    border-radius: 6px;
+}
+
+.highlight {
+    color: #c0561b;
+    font-weight: bold;
+}
+
+/* Ordered list with nested unordered lists */
+.steps > li {
+    margin-bottom: 10px;
+    font-weight: bold;
+}
+
+.steps ul {
+    font-weight: normal;
+    list-style-type: square;
+    color: #3d5961;
+}
+
+.tips {
+    list-style-type: circle;
+}
+
+/* Responsive 16:9 box for the YouTube video */
+.videobox {
+    position: relative;
+    padding-bottom: 56.25%;
+    height: 0;
+}
+
+.videobox iframe {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    border: 0;
+    border-radius: 6px;
+}
+
+.tableaubox {
+    width: 100%;
+    overflow: hidden;
+}
+
+.small {
+    font-size: 0.85em;
+    color: #5b6f75;
+}
+
+/* Game call-to-action card */
+.gamecard {
+    background-color: #fff4ea;
+    border-left-color: #f28c38;
+    text-align: center;
+}
+
+.button {
+    display: inline-block;
+    background-color: #f28c38;
+    color: #ffffff;
+    font-family: "Trebuchet MS", Arial, sans-serif;
+    font-weight: bold;
+    text-decoration: none;
+    padding: 12px 28px;
+    border-radius: 6px;
+    margin-bottom: 10px;
+}
+
+.button:hover {
+    background-color: #d9721f;
+}
+
+/* Links in the text */
+a {
+    color: #1a8a9e;
+}
+
+.backtop {
+    text-align: center;
+}
+
+/* Footer (div) */
+.footer {
+    background-color: #0b4f63;
+    color: #d8eef2;
+    text-align: center;
+    padding: 18px;
+}
+
+.footer a {
+    color: #ffd8a8;
+}
+
+/* Smaller screens */
+@media (max-width: 600px) {
+    .banner h1 {
+        font-size: 2em;
+    }
+    .card {
+        padding: 15px;
+    }
+}

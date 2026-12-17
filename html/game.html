@@ -1,0 +1,573 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Wedge Rider | A Surf Game</title>
+<link rel="icon" href="data:,">
+<!-- Web app built with AI help. Styles, HTML and script are all on this one page. -->
+<style>
+    * { box-sizing: border-box; }
+    body {
+        margin: 0;
+        min-height: 100vh;
+        background: radial-gradient(circle at 50% 0%, #19495a 0%, #0a2530 60%, #061820 100%);
+        color: #e8f6f8;
+        font-family: "Trebuchet MS", Arial, sans-serif;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+    }
+    header {
+        width: 100%;
+        max-width: 980px;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding: 14px 10px 8px;
+    }
+    header h1 {
+        margin: 0;
+        font-size: 1.7em;
+        letter-spacing: 3px;
+        text-transform: uppercase;
+        color: #ffd8a8;
+        text-shadow: 0 2px 0 #c0561b;
+    }
+    header nav a {
+        color: #9fe3ee;
+        text-decoration: none;
+        margin-left: 16px;
+        font-size: 0.95em;
+    }
+    header nav a:hover { color: #ffffff; text-decoration: underline; }
+    #wrap {
+        width: 100%;
+        max-width: 980px;
+        padding: 0 10px;
+    }
+    canvas {
+        width: 100%;
+        height: auto;
+        display: block;
+        border-radius: 12px;
+        box-shadow: 0 10px 40px rgba(0, 0, 0, 0.5);
+        background: #0b3442;
+        touch-action: none;
+        cursor: crosshair;
+    }
+    .panel {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 14px;
+        justify-content: center;
+        margin: 14px 0 6px;
+    }
+    .panel button {
+        background: #f28c38;
+        border: 0;
+        color: #fff;
+        font: bold 1em "Trebuchet MS", Arial, sans-serif;
+        padding: 10px 20px;
+        border-radius: 8px;
+        cursor: pointer;
+    }
+    .panel button.alt { background: #1a8a9e; }
+    .panel button:hover { filter: brightness(1.1); }
+    .help {
+        max-width: 980px;
+        padding: 0 16px 30px;
+        color: #b9d6db;
+        font-size: 0.95em;
+        line-height: 1.6;
+    }
+    .help h2 { color: #ffd8a8; font-size: 1.15em; margin-bottom: 4px; }
+    .help kbd {
+        background: #133e4c;
+        border: 1px solid #2d6878;
+        border-radius: 4px;
+        padding: 1px 6px;
+        color: #fff;
+    }
+    .help ul { margin-top: 4px; }
+</style>
+</head>
+<body>
+<header>
+    <h1>Wedge Rider</h1>
+    <nav>
+        <a href="scratch.html">&larr; The Wedge page</a>
+        <a href="../index.html">Home</a>
+    </nav>
+</header>
+
+<div id="wrap">
+    <canvas id="game" width="960" height="540"></canvas>
+    <div class="panel">
+        <button id="startBtn">Paddle Out</button>
+        <button id="pauseBtn" class="alt">Pause</button>
+        <button id="muteBtn" class="alt">Sound: On</button>
+    </div>
+</div>
+
+<div class="help">
+    <h2>How to play</h2>
+    <ul>
+        <li>Move with <kbd>&uarr;</kbd> <kbd>&darr;</kbd> <kbd>&larr;</kbd> <kbd>&rarr;</kbd> or <kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd>. On a phone or with a mouse, drag on the wave and your rider follows.</li>
+        <li>The <b>curl</b> is chasing you from the left. Get eaten by it and you lose a life.</li>
+        <li>Ride high and close to the curl to get <b>barreled</b>. Your points double while you're in the tube.</li>
+        <li>Dodge the other bodyboarders. Thread the gap when a <b>closeout</b> wall comes through.</li>
+        <li>Grab <b>&#9733; stoke stars</b> for bonus points and <b>fins</b> for a few seconds of invincibility.</li>
+        <li><kbd>P</kbd> pauses, <kbd>M</kbd> mutes, and <kbd>Space</kbd> starts a new session.</li>
+    </ul>
+</div>
+
+<script>
+// ===================== Setup =====================
+const canvas = document.getElementById("game");
+const ctx = canvas.getContext("2d");
+const W = canvas.width, H = canvas.height;
+const LIP_Y = 150;        // top of the wave face
+const FLAT_Y = 505;       // bottom of the wave face
+
+let state = "title";      // title | playing | paused | over
+let player, curl, obstacles, pickups, particles, floaters;
+let score, lives, level, speed, tick, shield, invuln, tubeTime, best, spawnTimer, starTimer, lastLevelScore, banner;
+let muted = false;
+tick = 0;
+
+try { best = parseInt(localStorage.getItem("wedgeRiderBest") || "0", 10) || 0; } catch (e) { best = 0; }
+
+// ===================== Input =====================
+const keys = {};
+let pointer = null;   // {x, y} when dragging
+
+addEventListener("keydown", e => {
+    const k = e.key.toLowerCase();
+    keys[k] = true;
+    if (["arrowup", "arrowdown", "arrowleft", "arrowright", " "].includes(k)) e.preventDefault();
+    if (k === " " && state !== "playing") startGame();
+    if (k === "p") togglePause();
+    if (k === "m") toggleMute();
+});
+addEventListener("keyup", e => { keys[e.key.toLowerCase()] = false; });
+
+function canvasPoint(e) {
+    const r = canvas.getBoundingClientRect();
+    return { x: (e.clientX - r.left) * W / r.width, y: (e.clientY - r.top) * H / r.height };
+}
+canvas.addEventListener("pointerdown", e => {
+    if (state === "title" || state === "over") { startGame(); return; }
+    pointer = canvasPoint(e);
+    canvas.setPointerCapture(e.pointerId);
+});
+canvas.addEventListener("pointermove", e => { if (pointer) pointer = canvasPoint(e); });
+canvas.addEventListener("pointerup", () => { pointer = null; });
+canvas.addEventListener("pointercancel", () => { pointer = null; });
+
+document.getElementById("startBtn").onclick = () => startGame();
+document.getElementById("pauseBtn").onclick = () => togglePause();
+document.getElementById("muteBtn").onclick = () => toggleMute();
+
+function togglePause() {
+    if (state === "playing") state = "paused";
+    else if (state === "paused") state = "playing";
+    document.getElementById("pauseBtn").textContent = state === "paused" ? "Resume" : "Pause";
+}
+function toggleMute() {
+    muted = !muted;
+    document.getElementById("muteBtn").textContent = "Sound: " + (muted ? "Off" : "On");
+}
+
+// ===================== Sound (tiny Web Audio blips) =====================
+let audio = null;
+function beep(freq, dur, type = "sine", vol = 0.08, slide = 0) {
+    if (muted) return;
+    try {
+        if (!audio) audio = new (window.AudioContext || window.webkitAudioContext)();
+        const o = audio.createOscillator(), g = audio.createGain();
+        o.type = type;
+        o.frequency.setValueAtTime(freq, audio.currentTime);
+        if (slide) o.frequency.exponentialRampToValueAtTime(Math.max(40, freq + slide), audio.currentTime + dur);
+        g.gain.setValueAtTime(vol, audio.currentTime);
+        g.gain.exponentialRampToValueAtTime(0.0001, audio.currentTime + dur);
+        o.connect(g); g.connect(audio.destination);
+        o.start(); o.stop(audio.currentTime + dur);
+    } catch (e) { /* audio not available */ }
+}
+function noiseCrash() {
+    if (muted) return;
+    try {
+        if (!audio) audio = new (window.AudioContext || window.webkitAudioContext)();
+        const len = audio.sampleRate * 0.6, buf = audio.createBuffer(1, len, audio.sampleRate), d = buf.getChannelData(0);
+        for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / len);
+        const src = audio.createBufferSource(), g = audio.createGain(), f = audio.createBiquadFilter();
+        f.type = "lowpass"; f.frequency.value = 900;
+        g.gain.value = 0.25;
+        src.buffer = buf; src.connect(f); f.connect(g); g.connect(audio.destination); src.start();
+    } catch (e) { /* audio not available */ }
+}
+
+// ===================== Game setup =====================
+function startGame() {
+    player = { x: 430, y: 330, vx: 0, vy: 0, tilt: 0 };
+    curl = { x: 70, wobble: 0 };
+    obstacles = []; pickups = []; particles = []; floaters = [];
+    score = 0; lives = 3; level = 1; speed = 5; tick = 0;
+    shield = 0; invuln = 90; tubeTime = 0; spawnTimer = 60; starTimer = 40; lastLevelScore = 0;
+    banner = { text: "Paddle out!", t: 120 };
+    state = "playing";
+    document.getElementById("pauseBtn").textContent = "Pause";
+    beep(440, 0.15, "triangle", 0.08, 300);
+}
+
+function rand(a, b) { return a + Math.random() * (b - a); }
+
+function spawnObstacle() {
+    const roll = Math.random();
+    if (roll < 0.22 + level * 0.03 && !obstacles.some(o => o.type === "closeout" && o.x > W - 400)) {
+        // closeout wall with a gap to thread
+        const gap = Math.max(115, 170 - level * 8);
+        const gapY = rand(LIP_Y + 20, FLAT_Y - gap - 10);
+        obstacles.push({ type: "closeout", x: W + 260, w: 54, gapY, gap, warned: false });
+    } else {
+        // another bodyboarder
+        obstacles.push({ type: "rider", x: W + 40, y: rand(LIP_Y + 30, FLAT_Y - 20), vy: rand(-0.8, 0.8), drift: rand(0.6, 1.1), phase: rand(0, 6) });
+    }
+}
+function spawnPickup() {
+    const fins = Math.random() < 0.15;
+    pickups.push({ type: fins ? "fins" : "star", x: W + 30, y: rand(LIP_Y + 20, FLAT_Y - 20), phase: rand(0, 6) });
+}
+
+function addFloater(text, x, y, color) { floaters.push({ text, x, y, t: 60, color }); }
+function splash(x, y, n, spread = 3) {
+    for (let i = 0; i < n; i++) particles.push({ x, y, vx: rand(-spread, spread), vy: rand(-spread * 1.3, spread * 0.3), r: rand(1.5, 4.5), life: rand(25, 50) });
+}
+
+function wipeout(reason) {
+    if (invuln > 0 || shield > 0) return;
+    lives--;
+    noiseCrash();
+    splash(player.x, player.y, 60, 6);
+    addFloater(reason, player.x, player.y - 30, "#ffd8a8");
+    if (lives <= 0) {
+        state = "over";
+        if (Math.floor(score) > best) {
+            best = Math.floor(score);
+            try { localStorage.setItem("wedgeRiderBest", String(best)); } catch (e) { /* storage not available */ }
+        }
+        return;
+    }
+    // reset the rider in front of the curl
+    player.x = 430; player.y = 330; player.vx = 0; player.vy = 0;
+    curl.x = Math.min(curl.x, 90);
+    invuln = 120;
+}
+
+// ===================== Update =====================
+function update() {
+    tick++;
+    if (banner && banner.t > 0) banner.t--;
+
+    // --- player movement ---
+    const acc = 0.55;
+    if (keys["arrowup"] || keys["w"]) player.vy -= acc;
+    if (keys["arrowdown"] || keys["s"]) player.vy += acc;
+    if (keys["arrowleft"] || keys["a"]) player.vx -= acc;
+    if (keys["arrowright"] || keys["d"]) player.vx += acc;
+    if (pointer) {
+        player.vx += Math.max(-acc, Math.min(acc, (pointer.x - player.x) * 0.02));
+        player.vy += Math.max(-acc, Math.min(acc, (pointer.y - player.y) * 0.02));
+    }
+    // the wave pulls you back toward the curl a little: you have to keep "trimming"
+    player.vx -= 0.06;
+    player.vx *= 0.9; player.vy *= 0.9;
+    player.x += player.vx; player.y += player.vy;
+    player.x = Math.max(20, Math.min(W - 40, player.x));
+    player.y = Math.max(LIP_Y + 12, Math.min(FLAT_Y - 8, player.y));
+    player.tilt += ((player.vy * 0.08) - player.tilt) * 0.2;
+
+    // spray behind the board
+    if (tick % 2 === 0) particles.push({ x: player.x - 22, y: player.y + 6, vx: rand(-3, -1), vy: rand(-1.5, 0.5), r: rand(1.5, 3), life: rand(15, 30) });
+
+    // --- the curl creeps forward, faster at higher levels ---
+    curl.wobble += 0.05;
+    curl.x += 0.08 + level * 0.025;
+    if (curl.x > player.x - 180 && curl.x > 140) curl.x -= 0.25;     // it surges but backs off
+    curl.x = Math.max(60, Math.min(curl.x, 360));
+    const curlEdge = curl.x + Math.sin(curl.wobble) * 12;
+    if (player.x < curlEdge + 18) wipeout("Eaten by the curl!");
+
+    // --- tube ride: high on the face and close to the curl ---
+    const inTube = player.y < LIP_Y + 110 && player.x - curlEdge < 210;
+    if (inTube) {
+        tubeTime++;
+        if (tubeTime === 45) { addFloater("BARRELED! x2", player.x, player.y - 30, "#9fe3ee"); beep(660, 0.2, "triangle", 0.06, 400); }
+    } else {
+        if (tubeTime > 90) addFloater("+" + Math.floor(tubeTime / 2) + " tube bonus", player.x, player.y - 30, "#9fe3ee");
+        if (tubeTime > 90) score += Math.floor(tubeTime / 2);
+        tubeTime = 0;
+    }
+
+    // --- score and level ---
+    score += (speed / 5) * (inTube ? 2 : 1);
+    if (score - lastLevelScore > 1500) {
+        lastLevelScore = score; level++; speed += 0.7;
+        banner = { text: "Set wave! Level " + level, t: 120 };
+        beep(330, 0.3, "sawtooth", 0.05, 500);
+    }
+
+    // --- spawning ---
+    if (--spawnTimer <= 0) { spawnObstacle(); spawnTimer = Math.max(28, 85 - level * 7) + rand(0, 30); }
+    if (--starTimer <= 0) { spawnPickup(); starTimer = rand(70, 140); }
+
+    // --- obstacles ---
+    for (const o of obstacles) {
+        if (o.type === "rider") {
+            o.x -= speed * o.drift;
+            o.phase += 0.05;
+            o.y += o.vy + Math.sin(o.phase) * 0.6;
+            if (o.y < LIP_Y + 20 || o.y > FLAT_Y - 10) o.vy *= -1;
+            if (Math.hypot(o.x - player.x, o.y - player.y) < 30) {
+                if (shield > 0) { o.dead = true; splash(o.x, o.y, 20); addFloater("Bounced!", o.x, o.y - 20, "#ffffff"); }
+                else if (invuln <= 0) { o.dead = true; wipeout("Collision!"); }
+            }
+        } else {
+            o.x -= speed * 1.15;
+            if (!o.warned && o.x < W + 200) { o.warned = true; beep(220, 0.25, "square", 0.04, -60); }
+            const inCol = player.x + 18 > o.x && player.x - 18 < o.x + o.w;
+            const inGap = player.y - 10 > o.gapY && player.y + 10 < o.gapY + o.gap;
+            if (inCol && !inGap && !o.hit) { o.hit = true; wipeout("Closed out!"); }
+            if (!o.passed && o.x + o.w < player.x - 18 && !o.hit) { o.passed = true; score += 100; addFloater("+100 threaded it", player.x, player.y - 30, "#ffd8a8"); beep(880, 0.12, "triangle", 0.05); }
+        }
+    }
+    obstacles = obstacles.filter(o => !o.dead && o.x > -120);
+
+    // --- pickups ---
+    for (const p of pickups) {
+        p.x -= speed; p.phase += 0.1;
+        if (Math.hypot(p.x - player.x, p.y - player.y) < 30) {
+            p.dead = true;
+            if (p.type === "star") { score += 50; addFloater("+50", p.x, p.y, "#ffe27a"); beep(990, 0.1, "sine", 0.06, 300); }
+            else { shield = 300; addFloater("FINS! invincible", p.x, p.y, "#9fe3ee"); beep(520, 0.35, "triangle", 0.06, 600); }
+        }
+    }
+    pickups = pickups.filter(p => !p.dead && p.x > -40);
+
+    // --- particles and text ---
+    for (const p of particles) { p.x += p.vx - speed * 0.3; p.y += p.vy; p.vy += 0.12; p.life--; }
+    particles = particles.filter(p => p.life > 0);
+    for (const f of floaters) { f.y -= 0.8; f.t--; }
+    floaters = floaters.filter(f => f.t > 0);
+
+    if (shield > 0) shield--;
+    if (invuln > 0) invuln--;
+}
+
+// ===================== Drawing =====================
+function drawBackground() {
+    // sky
+    let g = ctx.createLinearGradient(0, 0, 0, LIP_Y);
+    g.addColorStop(0, "#f7a25c"); g.addColorStop(1, "#ffd9a0");
+    ctx.fillStyle = g; ctx.fillRect(0, 0, W, LIP_Y + 2);
+    // sun
+    ctx.fillStyle = "rgba(255, 246, 210, 0.9)";
+    ctx.beginPath(); ctx.arc(780, 70, 36, 0, Math.PI * 2); ctx.fill();
+    // jetty rocks scrolling in the distance
+    ctx.fillStyle = "#3a3433";
+    const off = (tick * (speed * 0.15)) % 120;
+    ctx.beginPath(); ctx.moveTo(0, LIP_Y);
+    for (let x = -off; x < W + 120; x += 40) ctx.lineTo(x, LIP_Y - 22 - ((x + off) * 7 % 13));
+    ctx.lineTo(W, LIP_Y); ctx.closePath(); ctx.fill();
+
+    // wave face
+    g = ctx.createLinearGradient(0, LIP_Y, 0, FLAT_Y);
+    g.addColorStop(0, "#7fd3d6"); g.addColorStop(0.35, "#1b8a9b"); g.addColorStop(1, "#0a4458");
+    ctx.fillStyle = g; ctx.fillRect(0, LIP_Y, W, FLAT_Y - LIP_Y);
+    // face lines scrolling past
+    ctx.strokeStyle = "rgba(255,255,255,0.08)"; ctx.lineWidth = 2;
+    for (let i = 0; i < 9; i++) {
+        const y = LIP_Y + 30 + i * 38;
+        const s = (tick * speed * (0.6 + i * 0.05)) % 220;
+        ctx.beginPath();
+        for (let x = -s; x < W; x += 220) { ctx.moveTo(x, y); ctx.lineTo(x + 120, y + 4); }
+        ctx.stroke();
+    }
+    // whitewater below
+    ctx.fillStyle = "#0a3a4a"; ctx.fillRect(0, FLAT_Y, W, H - FLAT_Y);
+    for (let i = 0; i < 40; i++) {
+        const x = ((i * 53 - tick * speed) % (W + 60) + W + 60) % (W + 60) - 30;
+        ctx.fillStyle = "rgba(255,255,255," + (0.35 + (i % 3) * 0.15) + ")";
+        ctx.beginPath(); ctx.arc(x, FLAT_Y + 10 + (i % 4) * 7, 6 + (i % 5), 0, Math.PI * 2); ctx.fill();
+    }
+    // the lip, feathering along the top
+    ctx.fillStyle = "rgba(255,255,255,0.85)";
+    for (let x = 0; x < W; x += 14) {
+        const h = 5 + Math.sin((x + tick * speed) * 0.05) * 3;
+        ctx.beginPath(); ctx.arc(x, LIP_Y + 2, h, 0, Math.PI * 2); ctx.fill();
+    }
+}
+
+function drawCurl() {
+    const edge = curl.x + Math.sin(curl.wobble) * 12;
+    // throwing lip
+    let g = ctx.createLinearGradient(0, 0, edge + 40, 0);
+    g.addColorStop(0, "#05303d"); g.addColorStop(1, "#0f6475");
+    ctx.fillStyle = g;
+    ctx.beginPath();
+    ctx.moveTo(0, LIP_Y - 30);
+    ctx.quadraticCurveTo(edge + 90, LIP_Y - 40, edge + 30, LIP_Y + 110);
+    ctx.quadraticCurveTo(edge, FLAT_Y - 40, edge - 10, FLAT_Y);
+    ctx.lineTo(0, FLAT_Y); ctx.closePath(); ctx.fill();
+    // churning foam on the curl's edge
+    for (let i = 0; i < 26; i++) {
+        const t = i / 26;
+        const y = LIP_Y - 25 + t * (FLAT_Y - LIP_Y + 20);
+        const x = edge + 30 * Math.sin(t * Math.PI * 0.9) - 10 + Math.sin(tick * 0.2 + i) * 6;
+        ctx.fillStyle = "rgba(255,255,255," + (0.6 + 0.3 * Math.sin(i + tick * 0.1)) + ")";
+        ctx.beginPath(); ctx.arc(x, y, 9 + (i % 4) * 3, 0, Math.PI * 2); ctx.fill();
+    }
+}
+
+function drawRider(x, y, tilt, colorBoard, colorBody, flash) {
+    ctx.save();
+    ctx.translate(x, y); ctx.rotate(tilt);
+    if (flash) ctx.globalAlpha = 0.45;
+    // board
+    ctx.fillStyle = colorBoard;
+    ctx.beginPath(); ctx.ellipse(0, 6, 24, 8, 0, 0, Math.PI * 2); ctx.fill();
+    // body lying on the board
+    ctx.fillStyle = colorBody;
+    ctx.beginPath(); ctx.ellipse(-4, -2, 18, 7, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.arc(16, -5, 6, 0, Math.PI * 2); ctx.fill();
+    // fins kicking
+    ctx.fillStyle = "#ffd23f";
+    const k = Math.sin(tick * 0.4) * 4;
+    ctx.fillRect(-30, -4 + k, 10, 4); ctx.fillRect(-30, 2 - k, 10, 4);
+    ctx.restore();
+}
+
+function drawObstacles() {
+    for (const o of obstacles) {
+        if (o.type === "rider") {
+            drawRider(o.x, o.y, Math.sin(o.phase) * 0.15, "#e04f4f", "#1c1c1c", false);
+        } else {
+            // closeout wall with a gap
+            ctx.fillStyle = "rgba(255,255,255,0.92)";
+            ctx.fillRect(o.x, LIP_Y - 10, o.w, o.gapY - LIP_Y + 10);
+            ctx.fillRect(o.x, o.gapY + o.gap, o.w, FLAT_Y - o.gapY - o.gap);
+            ctx.fillStyle = "rgba(190,235,240,0.9)";
+            for (let i = 0; i < 6; i++) {
+                ctx.beginPath(); ctx.arc(o.x + 10 + (i * 9) % o.w, o.gapY - 4 + Math.sin(tick * 0.3 + i) * 3, 8, 0, Math.PI * 2); ctx.fill();
+                ctx.beginPath(); ctx.arc(o.x + 10 + (i * 9) % o.w, o.gapY + o.gap + 4 + Math.cos(tick * 0.3 + i) * 3, 8, 0, Math.PI * 2); ctx.fill();
+            }
+            // warning label while it's still coming in
+            if (o.x > W - 150) {
+                ctx.fillStyle = "#c0561b"; ctx.font = "bold 22px Trebuchet MS, Arial";
+                ctx.textAlign = "right";
+                ctx.fillText("CLOSEOUT! \u2192 aim for the gap", W - 12, LIP_Y + 30);
+                ctx.textAlign = "left";
+            }
+        }
+    }
+}
+
+function drawPickups() {
+    for (const p of pickups) {
+        const bob = Math.sin(p.phase) * 4;
+        if (p.type === "star") {
+            ctx.fillStyle = "#ffe27a"; ctx.font = "28px Arial"; ctx.textAlign = "center";
+            ctx.fillText("\u2605", p.x, p.y + 10 + bob);
+        } else {
+            ctx.fillStyle = "#9fe3ee";
+            ctx.beginPath(); ctx.arc(p.x, p.y + bob, 16, 0, Math.PI * 2); ctx.fill();
+            ctx.fillStyle = "#0a3a4a"; ctx.font = "bold 13px Trebuchet MS, Arial"; ctx.textAlign = "center";
+            ctx.fillText("FINS", p.x, p.y + 5 + bob);
+        }
+        ctx.textAlign = "left";
+    }
+}
+
+function drawHUD() {
+    ctx.fillStyle = "rgba(6, 30, 40, 0.55)";
+    ctx.fillRect(10, 10, 300, 70);
+    ctx.fillStyle = "#ffffff"; ctx.font = "bold 22px Trebuchet MS, Arial";
+    ctx.fillText("Score " + Math.floor(score), 22, 38);
+    ctx.font = "16px Trebuchet MS, Arial";
+    ctx.fillText("Level " + level + "   Best " + Math.max(best, Math.floor(score)), 22, 64);
+    // lives as little boards
+    for (let i = 0; i < lives; i++) {
+        ctx.fillStyle = "#ffd23f";
+        ctx.beginPath(); ctx.ellipse(230 + i * 26, 50, 10, 4, 0, 0, Math.PI * 2); ctx.fill();
+    }
+    if (tubeTime > 45) {
+        ctx.fillStyle = "#9fe3ee"; ctx.font = "bold 20px Trebuchet MS, Arial"; ctx.textAlign = "center";
+        ctx.fillText("IN THE TUBE  x2", W / 2, 36); ctx.textAlign = "left";
+    }
+    if (shield > 0) {
+        ctx.fillStyle = "#9fe3ee"; ctx.fillRect(W - 210, 18, 190 * shield / 300, 10);
+        ctx.font = "14px Trebuchet MS, Arial"; ctx.fillText("FINS", W - 210, 44);
+    }
+    if (banner && banner.t > 0) {
+        ctx.globalAlpha = Math.min(1, banner.t / 30);
+        ctx.fillStyle = "#ffffff"; ctx.font = "bold 40px Trebuchet MS, Arial"; ctx.textAlign = "center";
+        ctx.fillText(banner.text, W / 2, 120);
+        ctx.textAlign = "left"; ctx.globalAlpha = 1;
+    }
+}
+
+function drawOverlay(title, lines) {
+    ctx.fillStyle = "rgba(4, 22, 30, 0.72)";
+    ctx.fillRect(0, 0, W, H);
+    ctx.textAlign = "center";
+    ctx.fillStyle = "#ffd8a8"; ctx.font = "bold 58px Trebuchet MS, Arial";
+    ctx.fillText(title, W / 2, 200);
+    ctx.fillStyle = "#e8f6f8"; ctx.font = "22px Trebuchet MS, Arial";
+    lines.forEach((l, i) => ctx.fillText(l, W / 2, 260 + i * 36));
+    ctx.textAlign = "left";
+}
+
+function draw() {
+    drawBackground();
+    if (player) {
+        drawPickups();
+        drawObstacles();
+        drawCurl();
+        // particles
+        ctx.fillStyle = "rgba(255,255,255,0.8)";
+        for (const p of particles) { ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2); ctx.fill(); }
+        // player, with a glow while the fins are on
+        if (shield > 0) {
+            ctx.fillStyle = "rgba(159, 227, 238, 0.35)";
+            ctx.beginPath(); ctx.arc(player.x, player.y, 34, 0, Math.PI * 2); ctx.fill();
+        }
+        if (state !== "over") drawRider(player.x, player.y, player.tilt, "#ffd23f", "#0d1b22", invuln > 0 && Math.floor(tick / 5) % 2 === 0);
+        for (const f of floaters) {
+            ctx.globalAlpha = Math.min(1, f.t / 20);
+            ctx.fillStyle = f.color; ctx.font = "bold 20px Trebuchet MS, Arial"; ctx.textAlign = "center";
+            ctx.fillText(f.text, f.x, f.y); ctx.textAlign = "left"; ctx.globalAlpha = 1;
+        }
+        drawHUD();
+    } else {
+        // title screen: show the curl in the background
+        curl = { x: 120, wobble: tick * 0.05 };
+        drawCurl();
+    }
+
+    if (state === "title") drawOverlay("WEDGE RIDER", ["Outrun the curl at Newport's heaviest wave.", "Arrows / WASD or drag to move", "Press Space, tap, or click Paddle Out to start", "Best: " + best]);
+    if (state === "paused") drawOverlay("PAUSED", ["Press P or Resume to keep riding"]);
+    if (state === "over") drawOverlay("WIPED OUT", ["Final score: " + Math.floor(score) + "   (level " + level + ")", Math.floor(score) >= best && score > 0 ? "New best ride!" : "Best: " + best, "Press Space or tap to paddle back out"]);
+}
+
+// ===================== Main loop =====================
+function loop() {
+    if (state === "playing") update();
+    else tick++;
+    draw();
+    requestAnimationFrame(loop);
+}
+loop();
+</script>
+</body>
+</html>

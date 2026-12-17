@@ -1,0 +1,105 @@
+/* custom.css - my overrides for the Freelancer Bootstrap theme (loaded after styles.css) */
+
+/* Ocean color palette instead of the theme's default teal and navy */
+:root {
+    --bs-primary: #1a8a9e;
+    --bs-primary-rgb: 26, 138, 158;
+    --bs-secondary: #0b3442;
+    --bs-secondary-rgb: 11, 52, 66;
+    --bs-link-color: #1a8a9e;
+    --bs-link-hover-color: #0b4f63;
+}
+
+.bg-primary {
+    background-color: #1a8a9e !important;
+}
+
+.bg-secondary {
+    background-color: #0b3442 !important;
+}
+
+.text-secondary {
+    color: #0b3442 !important;
+}
+
+/* Masthead gets a sunset-to-ocean gradient */
+.masthead {
+    background: linear-gradient(180deg, #f28c38 0%, #e9935a 25%, #1a8a9e 75%, #126f80 100%) !important;
+}
+
+.divider-custom .divider-custom-line {
+    background-color: #0b3442;
+}
+
+.divider-light .divider-custom-line {
+    background-color: #ffffff;
+}
+
+/* Buttons use the sunset orange */
+.btn-primary {
+    background-color: #f28c38;
+    border-color: #f28c38;
+}
+
+.btn-primary:hover,
+.btn-primary:focus {
+    background-color: #d9721f;
+    border-color: #d9721f;
+}
+
+/* Project cards: rounded corners, a shadow, and a teal overlay on hover */
+.portfolio .portfolio-item {
+    border-radius: 0.75rem;
+    box-shadow: 0 8px 24px rgba(11, 52, 66, 0.25);
+    max-width: 30rem;
+}
+
+.portfolio .portfolio-item .portfolio-item-caption {
+    background-color: rgba(26, 138, 158, 0.85);
+}
+
+.project-label {
+    text-align: center;
+    margin-top: 0.9rem;
+    font-family: Montserrat, sans-serif;
+    font-weight: 700;
+    text-transform: uppercase;
+    color: #0b3442;
+}
+
+/* Footer links stay readable on the dark background */
+.footer {
+    background-color: #0b3442;
+}
+
+.footer a {
+    color: #ffd8a8;
+}
+
+.footer a:hover {
+    color: #ffffff;
+}
+
+.copyright {
+    background-color: #061f28;
+}
+
+/* Resume section */
+.resume-heading {
+    color: #0b3442;
+    text-transform: uppercase;
+    font-size: 1.3rem;
+    border-bottom: 2px solid #1a8a9e;
+    padding-bottom: 6px;
+    margin: 2rem 0 1rem;
+}
+.resume-item { margin-bottom: 1.25rem; }
+.resume-head { display: flex; justify-content: space-between; gap: 1rem; flex-wrap: wrap; }
+.resume-org { margin: 0; color: #0b3442; font-size: 1.1rem; text-transform: none; }
+.resume-note { font-weight: normal; font-style: italic; font-size: 0.95rem; color: #4a6670; }
+.resume-role { margin: 0; font-style: italic; color: #1a8a9e; }
+.resume-meta { text-align: right; color: #4a6670; font-size: 0.95rem; }
+.resume-item ul { margin-top: 0.5rem; color: #2c3e44; }
+.resume-extras h5 { color: #0b3442; text-transform: none; }
+.resume-contact a { color: #1a8a9e; font-weight: bold; text-decoration: none; }
+@media (max-width: 576px) { .resume-meta { text-align: left; } }
